@@ -53,6 +53,7 @@ footer{position:sticky;bottom:0;margin-top:auto;width:100%;max-width:620px;align
 .tempo.ultimi i{background:#ff3b3b}
 @media(orientation:landscape){.campo{flex-direction:row}.tempo{height:auto;width:14px}.tempo i{transform:none!important}.meta svg{height:min(70dvh,40vw)}}
 
+
 .fine header{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;padding:calc(24px + env(safe-area-inset-top)) 20px 24px;text-align:center}
 .fine header svg{width:min(30vw,150px);aspect-ratio:1}.fine header h1{width:100%}
 ol{list-style:none;display:grid;gap:8px}
@@ -81,6 +82,12 @@ li em{height:20px;border-radius:999px;transform-origin:left}
 .piu{position:fixed;z-index:5;pointer-events:none;width:58px;height:58px;margin:-29px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:24px;box-shadow:0 0 0 4px #fff;animation:sale .5s ease-out forwards}
 .coriandoli{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 
+/* In gioco si tocca lontano dai bordi, dove partono i gesti del telefono */
+.campo{padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(38px,calc(env(safe-area-inset-bottom) + 14px)) max(22px,env(safe-area-inset-left))!important;background:var(--n)!important}
+.meta{border-radius:30px;overflow:hidden}.meta svg{height:min(34dvh,72vw)}
+.tempo{margin:8px 0;border-radius:99px;background:#4a433b;overflow:hidden}.tempo i{border-radius:99px}
+.nota{font-size:15px;background:#fff3cc;border-radius:16px;padding:12px 16px;margin-top:8px}
+
 /* Movimento */
 .occhi{animation:occhi 4s infinite}
 .salta{display:block;rotate:var(--g,0deg);animation:salta .2s cubic-bezier(.3,1.7,.6,1)}
@@ -104,3 +111,5 @@ li em{height:20px;border-radius:999px;transform-origin:left}
 @keyframes sale{0%{transform:scale(.4)}35%{transform:scale(1.1)}100%{transform:translateY(-70px) scale(.8);opacity:0}}
 @keyframes batte{to{background:#7a0c14}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media(orientation:landscape){.tempo{margin:0 8px}.meta svg{height:min(66dvh,34vw)}}

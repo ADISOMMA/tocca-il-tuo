@@ -1,0 +1,22 @@
+{
+ "name": "Tocca il tuo",
+ "short_name": "Tocca il tuo",
+ "lang": "it",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#ffc400",
+ "theme_color": "#17130f",
+ "icons": [
+  {
+   "src": "icona-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icona-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

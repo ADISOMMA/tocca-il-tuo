@@ -33,6 +33,7 @@ export function collega(stanza, ascolto, alMessaggio, alCambio) {
       const t = JSON.stringify({ ...m, k: sigla + n++ });
       for (const c of linee) if (c.pronta) c.publish(base + canale, t);
     },
+    sveglia: () => linee.forEach(c => { if (!c.connected) try { c.reconnect(); } catch {} }),
     ok: () => linee.some(c => c.pronta),
     chiudi: () => linee.forEach(c => c.end(true)),
   };

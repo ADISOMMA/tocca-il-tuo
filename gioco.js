@@ -1,7 +1,7 @@
-import { SIMBOLI } from './simboli.js?3';
-import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?3';
-import { collega } from './rete.js?3';
-import { coriandoli, conta, piu, calmo } from './effetti.js?3';
+import { SIMBOLI } from './simboli.js?4';
+import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?4';
+import { collega } from './rete.js?4';
+import { coriandoli, conta, piu, calmo } from './effetti.js?4';
 
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
@@ -11,8 +11,16 @@ const valido = s => Number.isInteger(s) && s >= 0 && s < MASSIMO;
 const codicePulito = t => String(t || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
 
 /* ---------- memoria: se la pagina si ricarica, si torna nella stessa partita ---------- */
-const leggi = () => { try { return JSON.parse(sessionStorage.getItem('partita')); } catch { return null; } };
-const salva = () => { try { sessionStorage.setItem('partita', JSON.stringify({ io, stanza, capo, st: capo ? st : null, conti })); } catch {} };
+// La copia in localStorage serve a chi ha chiuso la scheda per sbaglio: vale 10 minuti.
+const leggi = () => { try {
+  const v = JSON.parse(sessionStorage.getItem('partita')); if (v) return v;
+  const l = JSON.parse(localStorage.getItem('partita')); return l && Date.now() - l.ora < 600000 ? l : null;
+} catch { return null; } };
+let uscito = false;
+const salva = () => { if (!uscito) try {
+  const t = JSON.stringify({ io, stanza, capo, st: capo ? st : null, conti, ora: Date.now() });
+  sessionStorage.setItem('partita', t); localStorage.setItem('partita', t);
+} catch {} };
 
 let io = Math.random().toString(36).slice(2, 10);
 let stanza = '', capo = false, rete = null;
@@ -35,9 +43,27 @@ function suona(f, d = .08, tipo = 'square', quando = 0) {
 }
 let blocco;
 async function schermo() { try { if (stanza && (!blocco || blocco.released)) blocco = await navigator.wakeLock?.request('screen'); } catch {} }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { schermo(); pulsa(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { schermo(); rete?.sveglia(); pulsa(); } });
 document.addEventListener('pointerdown', sveglia, true);
 document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- niente uscite per sbaglio ---------- */
+// "Indietro" (tasto o gesto dal bordo) consuma una voce finta della cronologia e si resta qui.
+const guardia = () => { if (stanza && !uscito && history.state !== 'guardia') history.pushState('guardia', '', '?stanza=' + stanza); };
+window.addEventListener('popstate', guardia);
+window.addEventListener('beforeunload', e => { if (vista === 'campo') e.preventDefault(); });
+// Schermo intero dove il browser lo permette: spariscono le barre. Va chiesto dentro un tocco.
+const aTuttoSchermo = () => document.fullscreenElement || document.webkitFullscreenElement || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone;
+function schermoIntero() {
+  const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!stanza || uscito || !f || aTuttoSchermo() || !matchMedia('(pointer:coarse)').matches) return;
+  try { f.call(d, { navigationUI: 'hide' })?.catch?.(() => {}); } catch {}
+}
+document.addEventListener('click', e => { guardia(); if (!e.target.closest('[data-a=invita],[data-a=esci]')) schermoIntero(); });
+document.addEventListener('touchend', () => { if (vista === 'campo') { guardia(); schermoIntero(); } });
+// Durante la manche il dito non scorre, non ingrandisce e non trascina la pagina.
+for (const t of ['touchstart', 'touchmove']) document.addEventListener(t, e => { if (vista === 'campo' && e.cancelable) e.preventDefault(); }, { passive: false });
+const iphone = /iPhone|iPod/.test(navigator.userAgent);
 
 /* ---------- capo: tiene lo stato e lo ripete a tutti ---------- */
 const scelti = () => st.g.map(p => p.s);
@@ -107,14 +133,16 @@ function daCapo(m) {                       // stato ricevuto dal capo
 function entra(codice, crea) {
   stanza = codice; capo = crea; ultimo = Date.now();
   if (crea && !st) st = { f: 'attesa', r: 0, g: [{ id: io, s: 0, w: 0 }] };
-  history.replaceState(null, '', '?stanza=' + codice);
+  if (history.state !== 'guardia') history.replaceState(null, '', '?stanza=' + codice);
+  guardia();
   rete = collega(codice, crea ? 'su' : 'giu', crea ? ricevi : daCapo, () => { pulsa(); mostra(); });
   clearInterval(battito); battito = setInterval(pulsa, 1000);
   salva(); schermo(); mostra();
 }
 function esci() {
   if (!capo) rete?.manda('su', { id: io, via: 1 });
-  try { sessionStorage.removeItem('partita'); } catch {}
+  uscito = true; clearInterval(battito);
+  try { sessionStorage.removeItem('partita'); localStorage.removeItem('partita'); } catch {}
   setTimeout(() => location.replace(location.pathname), 150);
 }
 
@@ -184,7 +212,8 @@ function sala() {
     <button class="sec" data-a="invita">Manda il link</button></div></header>
   <section><h2>Scegli il tuo simbolo</h2><p>${n === 1 ? 'Per ora ci sei solo tu' : `Siete in ${n}`}${capo ? '. Tieni aperta questa pagina' : ''}</p>${griglia()}
   ${capo && n < MASSIMO ? '<button class="testo" data-a="extra">Aggiungi chi non ha il telefono</button>' : ''}
-  ${tastoSuoni()}<button class="testo" data-a="esci">Esci</button></section>${piede('Via!')}`);
+  ${tastoSuoni()}<button class="testo" data-a="esci">Esci</button>
+  ${iphone && !aTuttoSchermo() ? '<p class="nota">Con iPhone conviene: Condividi, Aggiungi alla schermata Home, poi apri il gioco da lì e scrivi il codice. Spariscono le barre di Safari.</p>' : ''}</section>${piede('Via!')}`);
   if (nuovo && erano && n > erano) { suona(660, .1, 'triangle'); suona(990, .14, 'triangle', .09); }
 }
 function fine() {
