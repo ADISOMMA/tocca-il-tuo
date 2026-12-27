@@ -1,6 +1,6 @@
 {
- "name": "Tocca il tuo",
- "short_name": "Tocca il tuo",
+ "name": "Tapdemonium",
+ "short_name": "Tapdemonium",
  "lang": "it",
  "start_url": "./",
  "scope": "./",
@@ -9,7 +9,7 @@
  "theme_color": "#17130f",
  "icons": [
   {
-   "src": "icona-180.png",
+   "src": "icona-home.png",
    "sizes": "180x180",
    "type": "image/png"
   },

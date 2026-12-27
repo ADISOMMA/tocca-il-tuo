@@ -1,7 +1,8 @@
-import { SIMBOLI } from './simboli.js?4';
-import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?4';
-import { collega } from './rete.js?4';
-import { coriandoli, conta, piu, calmo } from './effetti.js?4';
+import { SIMBOLI } from './simboli.js?5';
+import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?5';
+import { collega } from './rete.js?5';
+import { apriAiuto, chiudiAiuto } from './aiuto.js?5';
+import { coriandoli, conta, piu, calmo } from './effetti.js?5';
 
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
@@ -50,7 +51,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 /* ---------- niente uscite per sbaglio ---------- */
 // "Indietro" (tasto o gesto dal bordo) consuma una voce finta della cronologia e si resta qui.
 const guardia = () => { if (stanza && !uscito && history.state !== 'guardia') history.pushState('guardia', '', '?stanza=' + stanza); };
-window.addEventListener('popstate', guardia);
+window.addEventListener('popstate', () => { chiudiAiuto(); guardia(); });
 window.addEventListener('beforeunload', e => { if (vista === 'campo') e.preventDefault(); });
 // Schermo intero dove il browser lo permette: spariscono le barre. Va chiesto dentro un tocco.
 const aTuttoSchermo = () => document.fullscreenElement || document.webkitFullscreenElement || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone;
@@ -169,10 +170,10 @@ function mostra() {
 
 function casa() {
   disegna('casa', `<div class="scena"><i style="${tinta(0)}"><u>${SIMBOLI[0].svg}</u></i><i style="${tinta(1)}"><u>${SIMBOLI[1].svg}</u></i></div>
-  <section><h1>Tocca il tuo</h1>
-  <p>Telefoni al centro del tavolo. Ognuno ha un simbolo: toccalo su qualsiasi schermo, più volte degli altri, in 30 secondi.</p>
+  <section><h1>Tapdemonium</h1>
+  <p>Telefoni sul tavolo, 30 secondi, mani ovunque. Tocca il tuo simbolo più volte di tutti.</p>
   <button class="pri" data-a="crea">Crea la partita</button>
-  <form id="entra"><input id="codice" aria-label="Codice della partita" placeholder="Codice" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sec">Entra</button></form>${tastoSuoni()}</section>`);
+  <form id="entra"><input id="codice" aria-label="Codice della partita" placeholder="Codice" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sec">Entra</button></form>${tastoAiuto}${tastoSuoni()}</section>`);
   vetrina ||= setInterval(() => {           // la copertina gioca da sola
     const b = app.querySelectorAll('.scena i'); if (!b.length || document.hidden || calmo()) return;
     const k = giroVetrina++ % 2, altro = +b[1 - k].dataset.s || 0;
@@ -181,6 +182,7 @@ function casa() {
   }, 1100);
 }
 let vetrina = 0, giroVetrina = 0;
+const tastoAiuto = '<button class="testo" data-a="aiuto">Come si gioca</button>';
 const tastoSuoni = () => `<button class="testo" data-a="suoni">Suoni: ${muto ? 'spenti' : 'accesi'}</button>`;
 
 let qr = {};
@@ -212,7 +214,7 @@ function sala() {
     <button class="sec" data-a="invita">Manda il link</button></div></header>
   <section><h2>Scegli il tuo simbolo</h2><p>${n === 1 ? 'Per ora ci sei solo tu' : `Siete in ${n}`}${capo ? '. Tieni aperta questa pagina' : ''}</p>${griglia()}
   ${capo && n < MASSIMO ? '<button class="testo" data-a="extra">Aggiungi chi non ha il telefono</button>' : ''}
-  ${tastoSuoni()}<button class="testo" data-a="esci">Esci</button>
+  ${tastoAiuto}${tastoSuoni()}<button class="testo" data-a="esci">Esci</button>
   ${iphone && !aTuttoSchermo() ? '<p class="nota">Con iPhone conviene: Condividi, Aggiungi alla schermata Home, poi apri il gioco da lì e scrivi il codice. Spariscono le barre di Safari.</p>' : ''}</section>${piede('Via!')}`);
   if (nuovo && erano && n > erano) { suona(660, .1, 'triangle'); suona(990, .14, 'triangle', .09); }
 }
@@ -232,6 +234,7 @@ function fine() {
 /* ---------- la manche: ogni telefono gioca da solo e conta i tocchi, i totali si sommano alla fine ---------- */
 function gioca() {
   if (partita?.r === st.r) return;
+  chiudiAiuto();
   if (conti.r !== st.r) conti = { r: st.r, c: {} };
   partita = { r: st.r, t0: st.t0, m: mazzo(st.in), usciti: {}, due: null, cambio: 0, detto: 9 };
   const s = st.in.includes(mio()) ? mio() : 0;
@@ -299,13 +302,17 @@ app.addEventListener('click', async e => {
   }
   if (a === 'crea') entra(Array.from({ length: 5 }, () => LETTERE[Math.random() * LETTERE.length | 0]).join(''), true);
   if (a === 'esci') esci();
+  if (a === 'aiuto') {
+    if (!stanza) history.pushState('aiuto', '');
+    apriAiuto(suona, () => { chiudiAiuto(); if (history.state === 'aiuto') history.back(); });
+  }
   if (a === 'suoni') { muto = !muto; try { localStorage.setItem('muto', muto ? '1' : '0'); } catch {} b.textContent = 'Suoni: ' + (muto ? 'spenti' : 'accesi'); suona(660, .1, 'triangle'); }
   if (a === 'via') via();
   if (a === 'sala') { st.f = 'attesa'; diffondi(); }
   if (a === 'extra' && st.g.length < MASSIMO) { st.g.push({ id: '+' + Math.random().toString(36).slice(2, 8), s: libero(), w: 0 }); diffondi(); }
   if (a === 'invita') {
     try {
-      if (navigator.share) await navigator.share({ title: 'Tocca il tuo', text: 'Entra nella partita', url: link() });
+      if (navigator.share) await navigator.share({ title: 'Tapdemonium', text: 'Entra nella partita di Tapdemonium', url: link() });
       else { await navigator.clipboard.writeText(link()); b.textContent = 'Link copiato'; }
     } catch {}
   }
