@@ -1,4 +1,4 @@
-# Tapdemonium
+# Che macello!
 
 Gioco di gruppo da browser, da 2 a 12 giocatori. Un telefono crea la partita, gli altri entrano con il QR, il link o il codice.
 Ognuno sceglie un simbolo, i telefoni vanno al centro del tavolo e per 30 secondi ogni schermo mostra due simboli: tocca il tuo su qualsiasi telefono. A ogni tocco, o dopo 3 secondi, i simboli cambiano. Se tocchi il simbolo di un altro, il punto va a lui.

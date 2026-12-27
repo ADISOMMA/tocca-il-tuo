@@ -1,8 +1,8 @@
-import { SIMBOLI } from './simboli.js?5';
-import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?5';
-import { collega } from './rete.js?5';
-import { apriAiuto, chiudiAiuto } from './aiuto.js?5';
-import { coriandoli, conta, piu, calmo } from './effetti.js?5';
+import { SIMBOLI } from './simboli.js?6';
+import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?6';
+import { collega } from './rete.js?6';
+import { apriAiuto, chiudiAiuto } from './aiuto.js?6';
+import { coriandoli, conta, piu, calmo } from './effetti.js?6';
 
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
@@ -170,7 +170,7 @@ function mostra() {
 
 function casa() {
   disegna('casa', `<div class="scena"><i style="${tinta(0)}"><u>${SIMBOLI[0].svg}</u></i><i style="${tinta(1)}"><u>${SIMBOLI[1].svg}</u></i></div>
-  <section><h1>Tapdemonium</h1>
+  <section><h1>Che macello!</h1>
   <p>Telefoni sul tavolo, 30 secondi, mani ovunque. Tocca il tuo simbolo più volte di tutti.</p>
   <button class="pri" data-a="crea">Crea la partita</button>
   <form id="entra"><input id="codice" aria-label="Codice della partita" placeholder="Codice" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sec">Entra</button></form>${tastoAiuto}${tastoSuoni()}</section>`);
@@ -312,7 +312,7 @@ app.addEventListener('click', async e => {
   if (a === 'extra' && st.g.length < MASSIMO) { st.g.push({ id: '+' + Math.random().toString(36).slice(2, 8), s: libero(), w: 0 }); diffondi(); }
   if (a === 'invita') {
     try {
-      if (navigator.share) await navigator.share({ title: 'Tapdemonium', text: 'Entra nella partita di Tapdemonium', url: link() });
+      if (navigator.share) await navigator.share({ title: 'Che macello!', text: 'Entra nella partita', url: link() });
       else { await navigator.clipboard.writeText(link()); b.textContent = 'Link copiato'; }
     } catch {}
   }

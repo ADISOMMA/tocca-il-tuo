@@ -1,7 +1,7 @@
 // "Come si gioca": regole, un esempio raccontato e un tavolo finto su cui provare.
-import { SIMBOLI } from './simboli.js?5';
-import { piu } from './effetti.js?5';
-import { coppia } from './regole.js?5';
+import { SIMBOLI } from './simboli.js?6';
+import { piu } from './effetti.js?6';
+import { coppia } from './regole.js?6';
 
 const FULMINE = 0, CUORE = 1, GOCCIA = 2, FUNGO = 6;
 const tessera = s => `<i style="background:${SIMBOLI[s].fondo}">${SIMBOLI[s].svg}</i>`;
