@@ -1,6 +1,7 @@
-import { SIMBOLI } from './simboli.js';
-import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js';
-import { collega } from './rete.js?2';
+import { SIMBOLI } from './simboli.js?3';
+import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js?3';
+import { collega } from './rete.js?3';
+import { coriandoli, conta, piu, calmo } from './effetti.js?3';
 
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
@@ -23,10 +24,11 @@ let partita = null, vista = '', battito = 0;
 const sentiti = {};   // capo: quando ho sentito ciascuno
 
 /* ---------- suoni e schermo acceso ---------- */
-let audio;
+let audio, muto = false;
+try { muto = localStorage.getItem('muto') === '1'; } catch {}
 const sveglia = () => { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); } catch {} schermo(); };
 function suona(f, d = .08, tipo = 'square', quando = 0) {
-  if (!audio || audio.state !== 'running') return;
+  if (muto || !audio || audio.state !== 'running') return;
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + quando;
   o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d);
@@ -123,7 +125,7 @@ const tinta = s => `background:${SIMBOLI[s].fondo};color:${SIMBOLI[s].testo}`;
 
 function disegna(nome, html) {             // riscrive lo schermo solo se è cambiato qualcosa
   if (disegna.html === html) return false;
-  disegna.html = html; vista = nome; app.className = nome; app.innerHTML = html; return true;
+  disegna.html = html; app.className = nome + (vista === nome ? '' : ' nuova'); vista = nome; app.innerHTML = html; return true;
 }
 function mostra() {
   if (!stanza) return casa();
@@ -138,12 +140,20 @@ function mostra() {
 }
 
 function casa() {
-  disegna('casa', `<div class="scena"><i style="${tinta(0)}">${SIMBOLI[0].svg}</i><i style="${tinta(1)}">${SIMBOLI[1].svg}</i></div>
+  disegna('casa', `<div class="scena"><i style="${tinta(0)}"><u>${SIMBOLI[0].svg}</u></i><i style="${tinta(1)}"><u>${SIMBOLI[1].svg}</u></i></div>
   <section><h1>Tocca il tuo</h1>
   <p>Telefoni al centro del tavolo. Ognuno ha un simbolo: toccalo su qualsiasi schermo, più volte degli altri, in 30 secondi.</p>
   <button class="pri" data-a="crea">Crea la partita</button>
-  <form id="entra"><input id="codice" aria-label="Codice della partita" placeholder="Codice" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sec">Entra</button></form></section>`);
+  <form id="entra"><input id="codice" aria-label="Codice della partita" placeholder="Codice" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sec">Entra</button></form>${tastoSuoni()}</section>`);
+  vetrina ||= setInterval(() => {           // la copertina gioca da sola
+    const b = app.querySelectorAll('.scena i'); if (!b.length || document.hidden || calmo()) return;
+    const k = giroVetrina++ % 2, altro = +b[1 - k].dataset.s || 0;
+    let n; do n = Math.random() * MASSIMO | 0; while (n === altro || n === +b[k].dataset.s);
+    b[k].dataset.s = n; b[k].style.background = SIMBOLI[n].fondo; b[k].innerHTML = `<u class="salta">${SIMBOLI[n].svg}</u>`;
+  }, 1100);
 }
+let vetrina = 0, giroVetrina = 0;
+const tastoSuoni = () => `<button class="testo" data-a="suoni">Suoni: ${muto ? 'spenti' : 'accesi'}</button>`;
 
 let qr = {};
 function disegnaQr() {
@@ -151,37 +161,43 @@ function disegnaQr() {
   const q = window.qrcode(0, 'M'); q.addData(link()); q.make();
   return (qr = { di: stanza, svg: q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }) }).svg;
 }
+let presenti = null;
 function griglia() {
-  const m = mio();
+  const m = mio(), prima = presenti;
+  presenti = st.g.map(p => p.s);
   return `<div class="griglia">${SIMBOLI.map((x, i) => {
     const p = st.g.find(g => g.s === i), extra = p && p.id[0] === '+';
     const cosa = i === m ? 'Tu' : extra ? (capo ? 'Togli' : 'Preso') : p ? 'Preso' : '';
-    return `<button data-s="${i}" ${p && i !== m && !(extra && capo) ? 'disabled' : ''} class="${i === m ? 'mio' : p ? 'preso' : ''}" style="${tinta(i)}" aria-label="${x.nome} ${cosa}">${x.svg}${cosa ? `<b>${cosa}</b>` : ''}</button>`;
+    return `<button data-s="${i}" ${p && i !== m && !(extra && capo) ? 'disabled' : ''} class="${i === m ? 'mio' : p ? 'preso' : ''}${p && prima && !prima.includes(i) ? ' appena' : ''}" style="${tinta(i)}" aria-label="${x.nome} ${cosa}">${x.svg}${cosa ? `<b>${cosa}</b>` : ''}</button>`;
   }).join('')}</div>`;
 }
 const linea = () => rete.ok() && (capo || Date.now() - ultimo < 7000) ? '' : '<p class="allarme">Mi sto collegando...</p>';
 function piede(testo) {
   const n = st.g.length;
   return `<footer>${linea()}${capo ? `<button class="pri" data-a="via" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Servono almeno 2 giocatori' : testo}</button>`
-    : '<p class="attesa">Fa partire la manche chi ha creato la partita</p>'}</footer>`;
+    : '<p class="attesa">Si parte quando chi ha creato la partita preme il via</p>'}</footer>`;
 }
 function sala() {
   const n = st.g.length;
-  disegna('sala', `<header><div class="qr">${disegnaQr()}</div><div><p>Inquadra il QR oppure scrivi il codice</p><strong>${stanza}</strong>
+  const erano = presenti?.length || 0;
+  const nuovo = disegna('sala', `<header><div class="qr">${disegnaQr()}</div><div><p>Inquadra il QR oppure scrivi il codice</p><strong>${stanza}</strong>
     <button class="sec" data-a="invita">Manda il link</button></div></header>
-  <section><h2>Scegli il tuo simbolo</h2><p>${n === 1 ? '1 giocatore' : n + ' giocatori'} in partita</p>${griglia()}
+  <section><h2>Scegli il tuo simbolo</h2><p>${n === 1 ? 'Per ora ci sei solo tu' : `Siete in ${n}`}${capo ? '. Tieni aperta questa pagina' : ''}</p>${griglia()}
   ${capo && n < MASSIMO ? '<button class="testo" data-a="extra">Aggiungi chi non ha il telefono</button>' : ''}
-  <button class="testo" data-a="esci">Esci</button></section>${piede('Via!')}`);
+  ${tastoSuoni()}<button class="testo" data-a="esci">Esci</button></section>${piede('Via!')}`);
+  if (nuovo && erano && n > erano) { suona(660, .1, 'triangle'); suona(990, .14, 'triangle', .09); }
 }
 function fine() {
   const max = Math.max(1, ...st.ris.map(r => r.p)), primi = st.ris.filter(r => r.pos === 1 && r.p), m = mio();
   const v = primi[0]?.s ?? 9;
-  const nuovo = disegna('fine', `<header style="${tinta(v)}">${primi.map(r => SIMBOLI[r.s].svg).join('')}
+  const nuovo = disegna('fine', `<header style="${tinta(v)}">${primi.map(r => `<u>${SIMBOLI[r.s].svg}</u>`).join('')}
     <h1>${!primi.length ? 'Nessun punto!' : primi.length > 1 ? 'Pareggio!' : primi[0].s === m ? 'Hai vinto!' : 'Vince ' + SIMBOLI[v].nome}</h1></header>
   <section>${st.mancano ? `<p class="allarme">${st.mancano === 1 ? 'Manca il conteggio di un telefono' : `Mancano i conteggi di ${st.mancano} telefoni`}: il totale è parziale.</p>` : ''}
-  <ol>${st.ris.map(r => { const g = st.g.find(p => p.s === r.s); return `<li class="${r.s === m ? 'mio' : ''}"><i style="${tinta(r.s)}">${SIMBOLI[r.s].svg}</i><span><em style="width:${r.p / max * 100}%;background:${SIMBOLI[r.s].fondo}"></em><small>${r.s === m ? 'Tu' : SIMBOLI[r.s].nome}${g?.w ? ` · ${g.w} ${g.w === 1 ? 'vittoria' : 'vittorie'}` : ''}</small></span><b>${r.p}</b></li>`; }).join('')}</ol>
+  <ol>${st.ris.map((r, i) => { const g = st.g.find(p => p.s === r.s); return `<li class="${r.s === m ? 'mio' : ''}" style="--i:${st.ris.length - 1 - i}"><i style="${tinta(r.s)}">${SIMBOLI[r.s].svg}</i><span><em style="width:${r.p / max * 100}%;background:${SIMBOLI[r.s].fondo}"></em><small>${r.s === m ? 'Tu' : SIMBOLI[r.s].nome}${g?.w ? ` · ${g.w} ${g.w === 1 ? 'vittoria' : 'vittorie'}` : ''}</small></span><b data-n="${r.p}">${r.p}</b></li>`; }).join('')}</ol>
   ${capo ? '<button class="testo" data-a="sala">Cambia simboli o giocatori</button>' : ''}</section>${piede('Un’altra!')}`);
-  if (nuovo && fine.r !== st.r) { fine.r = st.r; [523, 659, 784, 1047].forEach((f, i) => suona(f, .16, 'triangle', i * .11)); }
+  if (nuovo && fine.r !== st.r) { fine.r = st.r; [523, 659, 784, 1047].forEach((f, i) => suona(f, .16, 'triangle', i * .11));
+    if (primi.length) coriandoli(primi.map(r => SIMBOLI[r.s]));
+    app.querySelectorAll('[data-n]').forEach(b => conta(b)); }
 }
 
 /* ---------- la manche: ogni telefono gioca da solo e conta i tocchi, i totali si sommano alla fine ---------- */
@@ -190,7 +206,7 @@ function gioca() {
   if (conti.r !== st.r) conti = { r: st.r, c: {} };
   partita = { r: st.r, t0: st.t0, m: mazzo(st.in), usciti: {}, due: null, cambio: 0, detto: 9 };
   const s = st.in.includes(mio()) ? mio() : 0;
-  disegna('conto', `<div style="${tinta(s)}">${SIMBOLI[s].svg}<h1>Tu sei ${SIMBOLI[s].nome}</h1><p>Posa il telefono al centro del tavolo</p><strong id="tre"></strong></div>`);
+  disegna('conto', `<div style="${tinta(s)}"><u>${SIMBOLI[s].svg}</u><h1>Tu sei ${SIMBOLI[s].nome}</h1><p>Posa il telefono al centro del tavolo</p><strong id="tre"></strong></div>`);
   if (conti.finito) return aspetta();
   requestAnimationFrame(giro);
 }
@@ -199,7 +215,7 @@ function giro() {
   const ora = Date.now(), t = ora - partita.t0;
   if (t < 0) {
     const n = Math.ceil(-t / 1000);
-    if (n !== partita.detto) { partita.detto = n; if ($('#tre')) $('#tre').textContent = n; if (n < 4) suona(440, .1); }
+    if (n !== partita.detto) { partita.detto = n; if ($('#tre')) $('#tre').innerHTML = `<span>${n}</span>`; if (n < 4) suona(440, .1); }
   } else if (t >= DURATA) return aspetta(true);
   else {
     if (!partita.due) {
@@ -207,28 +223,31 @@ function giro() {
       suona(880, .25); cambia();
     } else if (ora - partita.cambio >= CAMBIO) cambia();
     $('#tempo').style.transform = `scaleX(${1 - t / DURATA})`;
-    $('.tempo').classList.toggle('ultimi', DURATA - t < 5000);
+    const resta = Math.ceil((DURATA - t) / 1000);
+    $('.tempo').classList.toggle('ultimi', resta <= 5);
+    if (resta <= 5 && resta !== partita.detto) { partita.detto = resta; suona(990, .07, 'triangle'); }
   }
   requestAnimationFrame(giro);
 }
 function cambia(toccato) {
+  // Ogni disegno esce girato a caso: chi sta dall'altra parte del tavolo non è svantaggiato.
   partita.due = coppia(partita.m, partita.usciti, toccato); partita.cambio = Date.now();
   app.querySelectorAll('.meta').forEach((b, i) => {
     const x = SIMBOLI[partita.due[i]];
-    b.style.background = x.fondo; b.innerHTML = x.svg; b.setAttribute('aria-label', x.nome);
+    b.style.background = x.fondo; b.innerHTML = `<u class="salta" style="--g:${(Math.random() * 4 | 0) * 90}deg">${x.svg}</u>`; b.setAttribute('aria-label', x.nome);
   });
 }
-function tocca(i) {
+function tocca(i, x, y) {
   const ora = Date.now();
   if (!partita?.due || conti.finito || ora - partita.t0 >= DURATA || ora - partita.cambio < PAUSA) return;
   const s = partita.due[i];
   conti.c[s] = (conti.c[s] || 0) + 1;
   suona(500 + s * 60, .06); navigator.vibrate?.(15);
-  cambia(s); salva();
+  cambia(s); piu(x, y, SIMBOLI[s]); salva();
 }
 function aspetta(appena) {
   conti.finito = true; salva();
-  disegna('avviso', '<h1>Stop!</h1><p>Sommo i tocchi di tutti i telefoni...</p>');
+  disegna('avviso', '<h1>Giù le mani!</h1><p>Sommo i tocchi di tutti i telefoni...</p>');
   if (appena) { suona(220, .5, 'sawtooth'); navigator.vibrate?.(200); }
   if (capo) { if (!st.arrivati[io]) st.arrivati[io] = conti.c; chiudi(); }
   pulsa();
@@ -237,7 +256,7 @@ function aspetta(appena) {
 /* ---------- comandi ---------- */
 app.addEventListener('pointerdown', e => {
   const m = e.target.closest('[data-m]');
-  if (m) { e.preventDefault(); tocca(+m.dataset.m); }
+  if (m) { e.preventDefault(); tocca(+m.dataset.m, e.clientX, e.clientY); }
 });
 app.addEventListener('contextmenu', e => { if (vista === 'campo') e.preventDefault(); });
 app.addEventListener('click', async e => {
@@ -251,6 +270,7 @@ app.addEventListener('click', async e => {
   }
   if (a === 'crea') entra(Array.from({ length: 5 }, () => LETTERE[Math.random() * LETTERE.length | 0]).join(''), true);
   if (a === 'esci') esci();
+  if (a === 'suoni') { muto = !muto; try { localStorage.setItem('muto', muto ? '1' : '0'); } catch {} b.textContent = 'Suoni: ' + (muto ? 'spenti' : 'accesi'); suona(660, .1, 'triangle'); }
   if (a === 'via') via();
   if (a === 'sala') { st.f = 'attesa'; diffondi(); }
   if (a === 'extra' && st.g.length < MASSIMO) { st.g.push({ id: '+' + Math.random().toString(36).slice(2, 8), s: libero(), w: 0 }); diffondi(); }

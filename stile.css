@@ -21,7 +21,7 @@ input{-webkit-user-select:text;user-select:text}
 
 .casa .scena{flex:1;min-height:42dvh;display:grid;grid-template-rows:1fr 1fr}
 .scena i{display:grid;place-items:center;padding:10px;overflow:hidden}
-.scena svg{height:min(19dvh,42vw);aspect-ratio:1}
+.scena u{display:block}.scena svg{height:min(19dvh,42vw);aspect-ratio:1}
 .casa p{margin:10px 0 18px}
 .casa form{display:flex;gap:10px;margin-top:12px}
 .casa input{flex:1;min-height:56px;padding:0 16px;border:3px solid var(--n);border-radius:14px;font-weight:700;text-transform:uppercase;font-size:20px}
@@ -47,7 +47,7 @@ footer{position:sticky;bottom:0;margin-top:auto;width:100%;max-width:620px;align
 
 .campo{position:fixed;inset:0;height:100dvh;min-height:0!important;padding:0!important;touch-action:none}
 .meta{flex:1;min-height:0;display:grid;place-items:center;padding:0;touch-action:none;outline:0}
-.meta svg{height:min(38dvh,80vw);aspect-ratio:1;pointer-events:none}
+.meta u{pointer-events:none}.meta svg{height:min(38dvh,80vw);aspect-ratio:1;pointer-events:none}
 .tempo{height:14px;background:var(--n);flex:none}
 .tempo i{display:block;height:100%;background:#fff;transform-origin:left}
 .tempo.ultimi i{background:#ff3b3b}
@@ -61,4 +61,46 @@ li>i{aspect-ratio:1;border-radius:12px;padding:9px;box-shadow:inset 0 0 0 2px #0
 li em{display:block;height:16px;min-width:4px;border-radius:5px;box-shadow:inset 0 0 0 2px #0002}
 li small{font-size:15px}li.mio small{font-weight:900}
 li b{font-size:30px;font-weight:900}
+
+/* Forme più morbide */
+u{text-decoration:none}
+.pri,.sec{border-radius:999px;transition:transform .12s,box-shadow .12s}
+.pri{box-shadow:0 6px 0 #9c0f1b}.pri:disabled{box-shadow:none}
+.pri:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #9c0f1b}
+.sec:active{transform:scale(.95)}
+.casa input{border-radius:999px;padding:0 22px}.casa .testo{margin-top:8px}
+.casa>section{position:relative;z-index:1;margin-top:-28px!important;background:#fff;border-radius:28px 28px 0 0;padding-top:26px!important}
+.scena i:last-child{padding-bottom:30px}
+.sala header{border-radius:0 0 28px 28px}
+.griglia button{border-radius:22px;transition:transform .15s}
+.griglia button:active:not(:disabled){transform:scale(.9)}
+footer{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.fine header{border-radius:0 0 28px 28px}
+li em{height:20px;border-radius:999px;transform-origin:left}
+.tempo.ultimi{animation:batte .5s infinite alternate}
+.piu{position:fixed;z-index:5;pointer-events:none;width:58px;height:58px;margin:-29px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:24px;box-shadow:0 0 0 4px #fff;animation:sale .5s ease-out forwards}
+.coriandoli{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+
+/* Movimento */
+.occhi{animation:occhi 4s infinite}
+.salta{display:block;rotate:var(--g,0deg);animation:salta .2s cubic-bezier(.3,1.7,.6,1)}
+.nuova>section,.nuova>footer{animation:su .28s ease-out}
+.nuova>header{animation:giu .28s ease-out}
+.griglia .mio svg{animation:dondola 1.6s ease-in-out infinite}
+.griglia .appena{animation:salta .35s cubic-bezier(.3,1.9,.5,1)}
+.conto u{animation:salta .35s cubic-bezier(.3,1.7,.5,1)}.conto u svg{animation:dondola 1s ease-in-out infinite}
+.conto strong span{display:block;animation:tonfo .3s ease-out}
+.fine header u{display:contents}.fine header svg{animation:festa .7s ease-in-out infinite alternate}
+.fine.nuova li{animation:su .3s ease-out backwards;animation-delay:calc(var(--i)*90ms)}
+.fine.nuova li em{animation:cresce .8s cubic-bezier(.2,.8,.2,1) .25s backwards}
+@keyframes occhi{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes salta{from{transform:scale(.55)}}
+@keyframes su{from{transform:translateY(28px);opacity:0}}
+@keyframes giu{from{transform:translateY(-28px);opacity:0}}
+@keyframes dondola{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes festa{from{transform:translateY(5px) rotate(-7deg)}to{transform:translateY(-9px) rotate(7deg)}}
+@keyframes tonfo{from{transform:scale(1.9);opacity:0}}
+@keyframes cresce{from{transform:scaleX(0)}}
+@keyframes sale{0%{transform:scale(.4)}35%{transform:scale(1.1)}100%{transform:translateY(-70px) scale(.8);opacity:0}}
+@keyframes batte{to{background:#7a0c14}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
