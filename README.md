@@ -1,0 +1,13 @@
+# Tocca il tuo
+
+Gioco di gruppo da browser, da 2 a 12 giocatori. Un telefono crea la partita, gli altri entrano con il QR, il link o il codice.
+Ognuno sceglie un simbolo, i telefoni vanno al centro del tavolo e per 30 secondi ogni schermo mostra due simboli: tocca il tuo su qualsiasi telefono. A ogni tocco, o dopo 3 secondi, i simboli cambiano. Se tocchi il simbolo di un altro, il punto va a lui.
+
+## Come funziona
+
+- HTML, CSS e moduli JavaScript, senza build. Pubblicazione con GitHub Pages dal ramo `main`, cartella principale.
+- `regole.js` regole pure e tempi, `simboli.js` i disegni, `rete.js` il collegamento, `gioco.js` le schermate.
+- Durante la manche ogni telefono gioca da solo e conta i tocchi; il telefono che ha creato la partita somma tutto alla fine.
+- I telefoni si parlano attraverso tre server MQTT pubblici e gratuiti (EMQX, HiveMQ, Mosquitto), usati insieme: ne basta uno. Passano solo simboli e punteggi, ma chi conosce il codice della partita può entrare.
+
+Librerie incluse: MQTT.js (MIT) e qrcode-generator (MIT).
