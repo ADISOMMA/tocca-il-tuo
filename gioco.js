@@ -1,6 +1,6 @@
 import { SIMBOLI } from './simboli.js';
 import { DURATA, CAMBIO, PAUSA, MASSIMO, mazzo, coppia, classifica, pulisci } from './regole.js';
-import { collega } from './rete.js';
+import { collega } from './rete.js?2';
 
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
@@ -159,7 +159,7 @@ function griglia() {
     return `<button data-s="${i}" ${p && i !== m && !(extra && capo) ? 'disabled' : ''} class="${i === m ? 'mio' : p ? 'preso' : ''}" style="${tinta(i)}" aria-label="${x.nome} ${cosa}">${x.svg}${cosa ? `<b>${cosa}</b>` : ''}</button>`;
   }).join('')}</div>`;
 }
-const linea = () => rete.ok() && (capo || Date.now() - ultimo < 7000) ? '' : '<p class="allarme">Collegamento perso, riprovo...</p>';
+const linea = () => rete.ok() && (capo || Date.now() - ultimo < 7000) ? '' : '<p class="allarme">Mi sto collegando...</p>';
 function piede(testo) {
   const n = st.g.length;
   return `<footer>${linea()}${capo ? `<button class="pri" data-a="via" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Servono almeno 2 giocatori' : testo}</button>`

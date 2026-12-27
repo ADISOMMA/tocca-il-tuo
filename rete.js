@@ -4,13 +4,14 @@ const SERVER = window.SERVER_PROVA || [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
   'wss://test.mosquitto.org:8081/mqtt',
+  'wss://public:public@public.cloud.shiftr.io', // porta 443: passa anche dalle reti più chiuse (accesso pubblico, non è un segreto)
 ];
 
 export function collega(stanza, ascolto, alMessaggio, alCambio) {
   const base = `tocca-il-tuo/v1/${stanza}/`;
   const visti = new Set();
   const linee = SERVER.map(url => {
-    const c = window.mqtt.connect(url, { reconnectPeriod: 1500, connectTimeout: 6000, keepalive: 20, clean: true });
+    const c = window.mqtt.connect(url.replace('public:public@', ''), { ...(url.includes('public:public@') && { username: 'public', password: 'public' }), reconnectPeriod: 1500, connectTimeout: 6000, keepalive: 20, clean: true });
     c.pronta = false;
     c.on('connect', () => c.subscribe(base + ascolto, e => { if (!e) { c.pronta = true; alCambio(); } }));
     c.on('close', () => { c.pronta = false; alCambio(); });
